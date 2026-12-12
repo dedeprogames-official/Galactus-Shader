@@ -159,6 +159,10 @@ vec3 blackbody2(float Temp)
 
 uniform sampler2D noisetex;//depth
 
+#if defined GALACTUS_INTERACTIVE_GRASS && defined IS_IRIS
+	uniform vec3 eyePosition;
+#endif
+
 #ifdef GALACTUS_WIND_GUSTS
 	uniform float rainStrength;
 	#include "/lib/galactus_weather.glsl"
@@ -382,6 +386,26 @@ void main() {
 
 			// apply displacement for waving leaf blocks specifically, overwriting the other waving mode. these wave off of the air. they wave uniformly
 			if(mc_Entity.x == BLOCK_AIR_WAVING) worldpos = UnalteredWorldpos + (calcMoveLeaves(worldpos + cameraPosition, 0.0040, 0.0064, 0.0043, 0.0035, 0.0037, 0.0041, vec3(1.0,0.2,1.0), vec3(0.5,0.1,0.5)) * windGust + windLean * 0.3)*lmtexcoord.w;
+
+			#ifdef GALACTUS_INTERACTIVE_GRASS
+				// GALACTUS: grass, flowers and crops bend away from the player's feet.
+				if(mc_Entity.x != BLOCK_AIR_WAVING){
+					#ifdef IS_IRIS
+						vec3 playerFeet = eyePosition - cameraPosition - vec3(0.0, 1.62, 0.0);
+					#else
+						vec3 playerFeet = vec3(0.0, -1.62, 0.0);
+					#endif
+
+					vec3 fromPlayer = UnalteredWorldpos - playerFeet;
+					float horizontalDistance = length(fromPlayer.xz);
+
+					float bend = 1.0 - smoothstep(0.3, 1.3, horizontalDistance);
+					bend *= 1.0 - smoothstep(1.0, 2.5, abs(fromPlayer.y - 0.5));
+
+					worldpos.xz += fromPlayer.xz / max(horizontalDistance, 0.05) * bend * 0.45;
+					worldpos.y -= bend * 0.25;
+				}
+			#endif
 		
 			position = mat3(gbufferModelView) * worldpos + gbufferModelView[3].xyz;
 		}

@@ -593,6 +593,15 @@ void main() {
 			gl_FragData[1].a = SpecularTex.a;
 		#endif
 
+		#if defined GALACTUS_GLOWING_ORES && !defined ENTITIES && !defined HAND
+			// GALACTUS: the colored bits of ores glow a little. gray stone around them does not.
+			if(int(blockID + 0.5) == BLOCK_GALACTUS_ORE){
+				float saturation = max(Albedo.r, max(Albedo.g, Albedo.b)) - min(Albedo.r, min(Albedo.g, Albedo.b));
+				float oreGlow = smoothstep(0.15, 0.4, saturation) * clamp(0.6 * ORE_GLOW_STRENGTH, 0.0, 0.99);
+				gl_FragData[1].a = max(gl_FragData[1].a, oreGlow);
+			}
+		#endif
+
 		#if SSS_TYPE == 0
 			gl_FragData[1].b = 0.0;
 		#endif

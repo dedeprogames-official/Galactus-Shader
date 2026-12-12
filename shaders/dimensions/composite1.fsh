@@ -169,6 +169,7 @@ vec3 toScreenSpace(vec3 p) {
 #include "/lib/Shadows.glsl"
 #include "/lib/stars.glsl"
 #include "/lib/galactus_weather.glsl"
+#include "/lib/galactus_sky.glsl"
 
 #ifdef OVERWORLD_SHADER
 	
@@ -949,9 +950,27 @@ void main() {
 					Background += galactusShootingStars(feetPlayerPos_normalized, frameTimeCounter) * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0) * (1.0 - rainStrength);
 				#endif
 
+				#ifdef GALACTUS_AURORA
+					// GALACTUS: curtains of light in the night sky. they sit high above the clouds.
+					Background += galactusAurora(feetPlayerPos_normalized, frameTimeCounter, noise, noisetex) * (galactusAuroraAmount() * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0) * (1.0 - rainStrength) * AURORA_BRIGHTNESS);
+				#endif
+
 				#if !defined ambientLight_only && (RESOURCEPACK_SKY == 1 || RESOURCEPACK_SKY == 0)
-					Background += drawSun(dot(lightCol.a * WsunVec, feetPlayerPos_normalized),0, DirectLightColor,vec3(0.0));
-					Background += drawMoon(feetPlayerPos_normalized,  lightCol.a * WsunVec, DirectLightColor*20, Background); 
+					vec3 sunDisc = drawSun(dot(lightCol.a * WsunVec, feetPlayerPos_normalized),0, DirectLightColor,vec3(0.0));
+
+					#ifdef GALACTUS_ECLIPSES
+						// GALACTUS: on eclipse days the moon covers the sun around noon.
+						sunDisc = galactusEclipseSun(sunDisc, feetPlayerPos_normalized, unsigned_WsunVec, DirectLightColor);
+					#endif
+
+					Background += sunDisc;
+
+					#ifdef GALACTUS_REALISTIC_MOON
+						// GALACTUS: a moon with seas and craters, lit according to its phase.
+						Background += galactusDrawMoon(feetPlayerPos_normalized, -(lightCol.a * WsunVec), DirectLightColor*20, Background, noisetex);
+					#else
+						Background += drawMoon(feetPlayerPos_normalized,  lightCol.a * WsunVec, DirectLightColor*20, Background); 
+					#endif
 				#endif
 
 				Background *= atmosphereGround;

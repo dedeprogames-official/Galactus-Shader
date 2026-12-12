@@ -16,6 +16,7 @@ uniform int worldTime;
 #define WEATHERCLOUDS
 #include "/lib/climate_settings.glsl"
 #include "/lib/galactus_weather.glsl"
+#include "/lib/galactus_sky.glsl"
 
 // GALACTUS: storm darkening and lightning only change how the clouds look.
 // they are left out of the sky LUT, so the world's ambient light is not affected.
@@ -683,6 +684,26 @@ vec4 renderClouds(
 	/// blend the altostratus clouds last, so it is IN FRONT of all the cumulus clouds when the player position is above them.
 	#ifdef CloudLayer2
 		if(!below_Layer2) color = color * layer2.a + layer2.rgb;
+	#endif
+
+	#ifdef GALACTUS_CIRRUS
+		// GALACTUS: thin cirrus clouds. they are higher than every other layer, so they go behind them.
+		vec3 cirrusDir = normalize(viewPos.xyz);
+		if(cirrusDir.y > 0.0 && cameraPosition.y < CIRRUS_HEIGHT){
+			vec3 cirrusPos = cameraPosition + cirrusDir * ((CIRRUS_HEIGHT - cameraPosition.y) / cirrusDir.y);
+			float cirrus = galactusCirrusDensity(cirrusPos.xz, cloud_movement, noisetex);
+
+			if(cirrus > 0.001){
+				// looking at them low in the sky, there is more cloud in the way.
+				float opticalDepth = cirrus * 0.35 / sqrt(max(cirrusDir.y, 0.02));
+				float cirrusAlpha = exp(-opticalDepth);
+
+				vec3 cirrusLight = DoCloudLighting(cirrus * 0.3, SkyColor, 0.6, 0.0, directScattering, directMultiScattering, distantfog);
+
+				color += cirrusLight * (1.0 - cirrusAlpha) * total_extinction;
+				total_extinction *= cirrusAlpha;
+			}
+		}
 	#endif
 
 	#ifndef SKY_GROUND

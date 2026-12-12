@@ -60,6 +60,40 @@ const float drynessHalflife = 1200.0; // [200.0 600.0 1200.0 2400.0 4800.0]
 #define GALACTUS_LENS_FLARE
 #define LENS_FLARE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
 
+// the moon is a lit sphere with dark seas and craters, and its lit part follows the moon phase.
+#define GALACTUS_REALISTIC_MOON
+#define GALACTUS_MOON_SIZE 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+
+// on some days the moon passes in front of the sun around noon. a total eclipse makes the world dark for a moment.
+#define GALACTUS_ECLIPSES
+// on average, one eclipse every this many days.
+#define ECLIPSE_FREQUENCY 12 // [4 8 12 24 48]
+
+// curtains of green and purple light in the night sky.
+#define GALACTUS_AURORA
+#define AURORA_ONLY_COLD
+// chance, in percent, that a night has an aurora.
+#define AURORA_CHANCE 50 // [10 25 50 75 100]
+#define AURORA_BRIGHTNESS 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+
+// thin streaky clouds high in the sky.
+#define GALACTUS_CIRRUS
+#define CIRRUS_AMOUNT 1.0 // [0.5 0.75 1.0 1.5 2.0]
+#define CIRRUS_HEIGHT 3500 // [2500 3000 3500 4000 5000]
+
+// grass, flowers and crops bend away from the player.
+#define GALACTUS_INTERACTIVE_GRASS
+
+// the colored bits of ores glow a little.
+#define GALACTUS_GLOWING_ORES
+#define ORE_GLOW_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
+
+#ifdef GALACTUS_ECLIPSES
+	#define GALACTUS_SUN_VISIBILITY galactusSunVisibility()
+#else
+	#define GALACTUS_SUN_VISIBILITY 1.0
+#endif
+
 
 #define saturate(x) clamp(x,0.0,1.0)
 
@@ -398,10 +432,10 @@ const float entityShadowDistanceMul = 0.25; // [0.01 0.02 0.03 0.04 0.05 0.10 0.
 uniform int moonPhase;
 
 #if colortype == 1
-	#define sunColorBase vec3(sunColorR,sunColorG,sunColorB) * sun_illuminance
+	#define sunColorBase vec3(sunColorR,sunColorG,sunColorB) * sun_illuminance * GALACTUS_SUN_VISIBILITY
 	#define moonColorBase vec3(moonColorR,moonColorG,moonColorB) * moon_illuminance
 #else
-	#define sunColorBase blackbody(Sun_temp) * sun_illuminance
+	#define sunColorBase blackbody(Sun_temp) * sun_illuminance * GALACTUS_SUN_VISIBILITY
 
 	#ifdef MOONPHASE_BASED_MOONLIGHT
 		#define phasebrightness (abs(4-moonPhase))

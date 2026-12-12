@@ -21,6 +21,14 @@ Todos ficam no menu **Galactus**, nas configurações do shader, e podem ser lig
 - **Rajadas de vento:** a grama, as folhas e as plantações balançam em ondas de vento, bem mais fortes nas tempestades.
 - **Distorção de calor:** o ar treme sobre desertos e badlands durante o dia, e no Nether.
 - **Lens flare:** reflexos na lente ao olhar perto do sol.
+- **Lua realista:** uma esfera iluminada com mares escuros e crateras, que segue a fase da lua.
+- **Eclipses do sol:** em alguns dias a lua passa na frente do sol perto do meio-dia. No eclipse total o mundo escurece e aparece a coroa do sol.
+- **Aurora:** cortinas de luz verde e roxa no céu à noite, em biomas frios.
+- **Nuvens cirros:** nuvens finas, em fios, bem no alto do céu.
+- **Grama que reage ao jogador:** a grama, as flores e as plantações se dobram quando o jogador passa.
+- **Minérios brilhantes:** as partes coloridas dos minérios brilham um pouco no escuro.
+
+Vários desses recursos foram inspirados no [Eclipse Shaders](https://github.com/Merlin1809/Eclipse-Shader), de Merlin1809, outra edição do Bliss. O código do Galactus foi escrito do zero, sem copiar o do Eclipse.
 
 ## Como baixar
 
