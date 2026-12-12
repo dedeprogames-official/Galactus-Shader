@@ -13,6 +13,14 @@ Todos ficam no menu **Galactus**, nas configurações do shader, e podem ser lig
 - **Gotas de chuva:** a chuva faz ondulações na água e nas poças expostas ao céu.
 - **Poças que secam devagar:** as poças enchem durante a chuva e secam aos poucos depois que ela para. Os lugares atingidos pela chuva continuam molhados por um tempo.
 - **Estrelas cadentes:** de vez em quando uma estrela cadente cruza o céu, nas noites sem chuva.
+- **Arco-íris:** depois da chuva, aparece um arco-íris duplo do lado oposto ao sol. Ele dura enquanto o chão está molhado.
+- **Cortinas de chuva:** faixas de chuva mais forte andam com o vento. Elas vêm e vão, perto ou longe.
+- **Neve nos blocos:** em lugares com neve, o topo dos blocos fica branco, e a camada engrossa enquanto neva.
+- **Cor da água por profundidade:** a água rasa é transparente e turquesa, e a funda vai ficando azul-escura.
+- **Reflexos:** blocos de metal e blocos polidos refletem mesmo sem resource pack PBR. Superfícies molhadas e poças também refletem.
+- **Rajadas de vento:** a grama, as folhas e as plantações balançam em ondas de vento, bem mais fortes nas tempestades.
+- **Distorção de calor:** o ar treme sobre desertos e badlands durante o dia, e no Nether.
+- **Lens flare:** reflexos na lente ao olhar perto do sol.
 
 ## Como baixar
 

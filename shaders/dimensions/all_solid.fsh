@@ -97,6 +97,10 @@ uniform float noPuddleAreas;
 
 #include "/lib/galactus_weather.glsl"
 
+#ifdef GALACTUS_SNOW_COVER
+	uniform float galactusSnowCover; // how much snow is on the ground around the player. defined in shaders.properties.
+#endif
+
 
 // float interleaved_gradientNoise(){
 // 	return fract(52.9829189*fract(0.06711056*gl_FragCoord.x + 0.00583715*gl_FragCoord.y)+frameTimeCounter*51.9521);
@@ -364,6 +368,24 @@ void main() {
 
 	#endif
 
+	float snowCover = 0.0;
+
+	#if defined GALACTUS_SNOW_COVER && defined WORLD && !defined ENTITIES && !defined HAND
+		// GALACTUS: snow settles on the tops of blocks in snowy places, and piles up while it snows.
+		int snowBlock = int(blockID + 0.5);
+		bool canHoldSnow = snowBlock != BLOCK_WATER && snowBlock != BLOCK_SNOW_LAYERS && !(snowBlock >= 100 && snowBlock < 300);
+
+		if(galactusSnowCover > 0.001 && canHoldSnow){
+			float upFacing = smoothstep(0.55, 0.95, viewToWorld(normal).y);
+			float skyExposure = clamp((lmtexcoord.w - 0.85) * 8.0, 0.0, 1.0);
+
+			float snowNoise = texture2D(noisetex, worldpos.xz * 0.012).b * 0.7 + texture2D(noisetex, worldpos.xz * 0.06).b * 0.3;
+			float cover = clamp(galactusSnowCover * SNOW_COVER_AMOUNT, 0.0, 1.25);
+
+			snowCover = upFacing * skyExposure * smoothstep(1.0 - cover, 1.25 - cover, snowNoise);
+		}
+	#endif
+
 	
 	vec2 adjustedTexCoord = lmtexcoord.xy;
 
@@ -514,6 +536,11 @@ void main() {
 			normal = worldToView(normalize(viewToWorld(normal) - vec3(ripples.x, 0.0, ripples.y)));
 		}
 	#endif
+
+	#if defined GALACTUS_SNOW_COVER && defined WORLD && !defined ENTITIES && !defined HAND
+		// snow hides the bumps of the block under it.
+		if(snowCover > 0.0) normal = normalize(mix(normal, worldToView(vec3(0.0, 1.0, 0.0)), snowCover * 0.8));
+	#endif
 	
 	//////////////////////////////// 				////////////////////////////////
 	////////////////////////////////	SPECULAR	////////////////////////////////
@@ -521,6 +548,28 @@ void main() {
 	
 	#ifdef WORLD
 		vec4 SpecularTex = texture2D_POMSwitch(specular, adjustedTexCoord.xy, vec4(dcdx,dcdy), ifPOM,textureLOD);
+
+		#if defined GALACTUS_MATERIAL_REFLECTIONS && !defined ENTITIES && !defined HAND
+			// GALACTUS: metal and polished blocks reflect, even without a PBR resource pack.
+			// (smoothness, reflectance). reflectance values from 230 up are the labPBR metals.
+			if(SpecularTex.r + SpecularTex.g <= 0.0){
+				int materialBlock = int(blockID + 0.5);
+
+				if(materialBlock == BLOCK_GALACTUS_IRON)                 SpecularTex.rg = vec2(0.75, 230.0/255.0);
+				else if(materialBlock == BLOCK_GALACTUS_GOLD)            SpecularTex.rg = vec2(0.85, 231.0/255.0);
+				else if(materialBlock == BLOCK_GALACTUS_COPPER)          SpecularTex.rg = vec2(0.8, 234.0/255.0);
+				else if(materialBlock == BLOCK_GALACTUS_COPPER_EXPOSED)  SpecularTex.rg = vec2(0.55, 234.0/255.0);
+				else if(materialBlock == BLOCK_GALACTUS_NETHERITE)       SpecularTex.rg = vec2(0.7, 230.0/255.0);
+				else if(materialBlock == BLOCK_GALACTUS_POLISHED)        SpecularTex.rg = vec2(0.8, 0.04);
+				else if(materialBlock == BLOCK_GALACTUS_GLAZED)          SpecularTex.rg = vec2(0.9, 0.04);
+				else if(materialBlock == BLOCK_GALACTUS_GEM)             SpecularTex.rg = vec2(0.9, 0.1);
+			}
+		#endif
+
+		#if defined GALACTUS_SNOW_COVER && !defined ENTITIES && !defined HAND
+			// snow is rough and does not reflect much.
+			SpecularTex.rg = mix(SpecularTex.rg, vec2(0.2, 0.02), snowCover);
+		#endif
 
 		SpecularTex.r = max(SpecularTex.r, rainfall);
 		SpecularTex.g = max(SpecularTex.g, max(Puddle_shape*0.02,0.02));
@@ -572,6 +621,10 @@ void main() {
 	//////////////////////////////// 				////////////////////////////////
 
 	#ifdef WORLD
+		#if defined GALACTUS_SNOW_COVER && !defined ENTITIES && !defined HAND
+			Albedo.rgb = mix(Albedo.rgb, vec3(0.93, 0.96, 1.0), snowCover);
+		#endif
+
 		#ifdef Puddles
 			float porosity = 0.4;
 			

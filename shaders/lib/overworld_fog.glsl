@@ -13,6 +13,33 @@ float densityAtPosFog(in vec3 pos){
 }
 
 
+#if defined GALACTUS_RAIN_CURTAINS && !defined GALACTUS_SKY_LUT_PASS
+// GALACTUS: curtains of heavier rain that drift with the wind.
+// how many there are changes over time, so they come and go, near and far.
+float galactusRainCurtains(vec3 worldPos){
+	if(rainStrength <= 0.0) return 0.0;
+
+	vec2 drift = vec2(0.94, 0.34) * frameTimeCounter * 5.0;
+	vec2 pos = worldPos.xz - drift;
+
+	// sometimes there are a few curtains, sometimes none. this changes slowly, over several minutes.
+	float activity = 0.5 + 0.5 * sin(frameTimeCounter * 0.0041) * sin(frameTimeCounter * 0.0017 + 1.3);
+	float threshold = mix(0.9, 0.7, smoothstep(0.3, 0.7, activity));
+
+	float curtain = smoothstep(threshold, threshold + 0.06, texture2D(noisetex, pos / 3000.0).b);
+	if(curtain <= 0.0) return 0.0;
+
+	// streaks of falling rain inside the curtain.
+	float streaks = texture2D(noisetex, pos / 90.0 + vec2(worldPos.y / 900.0, 0.0)).b;
+	curtain *= 0.5 + streaks;
+
+	// it falls from the base of the clouds down to the ground.
+	float heightFade = clamp((CloudLayer0_height - worldPos.y) / 80.0, 0.0, 1.0);
+
+	return curtain * heightFade * rainStrength * RAIN_CURTAIN_DENSITY * 0.12;
+}
+#endif
+
 float cloudVol(in vec3 pos, float maxDistance ){
 	
 	float fogYstart = FOG_START_HEIGHT+3;
@@ -43,6 +70,10 @@ float cloudVol(in vec3 pos, float maxDistance ){
 	}
 
 	FogDensities(medium_gradientFog, cloudyFog, rainyFog, maxDistance, dailyWeatherParams0.a, dailyWeatherParams1.a);
+
+	#if defined GALACTUS_RAIN_CURTAINS && !defined GALACTUS_SKY_LUT_PASS
+		rainyFog += galactusRainCurtains(pos) * noPuddleAreas;
+	#endif
 
 	return uniformFog + medium_gradientFog + cloudyFog + rainyFog;
 }

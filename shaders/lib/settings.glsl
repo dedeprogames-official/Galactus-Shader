@@ -1,5 +1,66 @@
 #define SHADER_VERSION_LABEL
 
+///////////////////////////////////
+// ----- GALACTUS SETTINGS ----- //
+///////////////////////////////////
+
+// storm clouds: rain makes gray clouds with some darker patches, thunderstorms make most clouds very dark.
+#define GALACTUS_STORM_CLOUDS
+#define STORM_CLOUD_DARKNESS 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
+// extra height, in blocks, that storm clouds grow to during thunderstorms. 0 turns it off.
+#define STORM_CLOUD_TOWERS 120 // [0 40 80 120 160 200]
+
+// lightning flashes that light up the inside of the clouds during thunderstorms.
+#define GALACTUS_CLOUD_LIGHTNING
+#define CLOUD_LIGHTNING_BRIGHTNESS 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
+#define CLOUD_LIGHTNING_FREQUENCY 1.0 // [0.5 1.0 1.5 2.0 3.0]
+
+// ripples from rain drops on water and on puddles.
+#define GALACTUS_RAIN_RIPPLES
+#define RAIN_RIPPLE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+
+// puddles fill up while it rains and slowly dry out after it stops. surfaces hit by rain stay wet for a while.
+#define GALACTUS_PERSISTENT_PUDDLES
+// how fast surfaces get wet, and how fast they dry. half-life, in ticks.
+const float wetnessHalflife = 300.0;
+const float drynessHalflife = 1200.0; // [200.0 600.0 1200.0 2400.0 4800.0]
+
+// a shooting star now and then, on clear nights.
+#define GALACTUS_SHOOTING_STARS
+#define SHOOTING_STARS_PER_MINUTE 4 // [1 2 4 6 10 20]
+
+// shallow water is clear and turquoise, deep water fades to dark blue.
+#define GALACTUS_WATER_DEPTH_COLOR
+
+// snow settles on the tops of blocks in snowy places, and piles up while it snows.
+#define GALACTUS_SNOW_COVER
+#define SNOW_COVER_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5]
+
+// gusts of wind roll across grass, leaves and crops. the wind is much stronger in storms.
+#define GALACTUS_WIND_GUSTS
+#define WIND_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+
+// metal and polished blocks reflect, even without a PBR resource pack.
+// this also turns on reflections for wet surfaces and puddles.
+#define GALACTUS_MATERIAL_REFLECTIONS
+
+// a rainbow opposite the sun, for a while after the rain stops.
+#define GALACTUS_RAINBOW
+#define RAINBOW_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
+
+// curtains of heavier rain that drift with the wind. they come and go, near and far.
+#define GALACTUS_RAIN_CURTAINS
+#define RAIN_CURTAIN_DENSITY 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+
+// hot air shimmers over deserts and badlands in the day, and in the nether.
+#define GALACTUS_HEAT_DISTORTION
+#define HEAT_DISTORTION_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
+
+// lens flare when looking near the sun.
+#define GALACTUS_LENS_FLARE
+#define LENS_FLARE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0]
+
+
 #define saturate(x) clamp(x,0.0,1.0)
 
 ////////////////////////////////////////
@@ -297,7 +358,7 @@ const float entityShadowDistanceMul = 0.25; // [0.01 0.02 0.03 0.04 0.05 0.10 0.
 
 
 // #define Porosity
-#ifdef Specular_Reflections
+#if defined Specular_Reflections || defined GALACTUS_MATERIAL_REFLECTIONS
 	#define Puddles // yes
 #endif
 #define Puddle_Size 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
@@ -766,35 +827,6 @@ const vec3 aerochrome_color = mix(vec3(1.0, 0.0, 0.0), vec3(0.715, 0.303, 0.631)
 	#endif
 #endif
 
-
-///////////////////////////////////
-// ----- GALACTUS SETTINGS ----- //
-///////////////////////////////////
-
-// storm clouds: rain makes gray clouds with some darker patches, thunderstorms make most clouds very dark.
-#define GALACTUS_STORM_CLOUDS
-#define STORM_CLOUD_DARKNESS 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
-// extra height, in blocks, that storm clouds grow to during thunderstorms. 0 turns it off.
-#define STORM_CLOUD_TOWERS 120 // [0 40 80 120 160 200]
-
-// lightning flashes that light up the inside of the clouds during thunderstorms.
-#define GALACTUS_CLOUD_LIGHTNING
-#define CLOUD_LIGHTNING_BRIGHTNESS 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
-#define CLOUD_LIGHTNING_FREQUENCY 1.0 // [0.5 1.0 1.5 2.0 3.0]
-
-// ripples from rain drops on water and on puddles.
-#define GALACTUS_RAIN_RIPPLES
-#define RAIN_RIPPLE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
-
-// puddles fill up while it rains and slowly dry out after it stops. surfaces hit by rain stay wet for a while.
-#define GALACTUS_PERSISTENT_PUDDLES
-// how fast surfaces get wet, and how fast they dry. half-life, in ticks.
-const float wetnessHalflife = 300.0;
-const float drynessHalflife = 1200.0; // [200.0 600.0 1200.0 2400.0 4800.0]
-
-// a shooting star now and then, on clear nights.
-#define GALACTUS_SHOOTING_STARS
-#define SHOOTING_STARS_PER_MINUTE 4 // [1 2 4 6 10 20]
 
 ////////////////////////////////
 // ----- DEBUG SETTINGS ----- //

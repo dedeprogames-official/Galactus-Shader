@@ -158,6 +158,25 @@ vec3 blackbody2(float Temp)
 
 
 uniform sampler2D noisetex;//depth
+
+#ifdef GALACTUS_WIND_GUSTS
+	uniform float rainStrength;
+	#include "/lib/galactus_weather.glsl"
+
+	const vec2 galactusWindDirection = vec2(0.94, 0.34);
+
+	// GALACTUS: gusts of wind that roll across the land.
+	// returns how strong the wind is at this spot right now (about 0.4 - 3.0).
+	float galactusWindGust(vec3 worldPos){
+		float along = dot(worldPos.xz, galactusWindDirection) - frameTimeCounter * 7.0;
+		float across = dot(worldPos.xz, vec2(-galactusWindDirection.y, galactusWindDirection.x));
+
+		float gust = smoothstep(0.35, 0.75, texture2D(noisetex, vec2(along, across * 0.35) / 400.0).b);
+		float storm = 1.0 + rainStrength * 0.7 + galactusThunder * 1.3;
+
+		return (0.45 + gust * 1.5) * storm * WIND_STRENGTH;
+	}
+#endif
 float densityAtPos(in vec3 pos){
 	pos /= 18.;
 	pos.xz *= 0.5;
@@ -349,11 +368,20 @@ void main() {
    			vec3 worldpos = mat3(gbufferModelViewInverse) * position + gbufferModelViewInverse[3].xyz;
 			vec3 UnalteredWorldpos = worldpos;
 
+			#ifdef GALACTUS_WIND_GUSTS
+				// GALACTUS: plants sway harder in gusts, and lean away from the wind.
+				float windGust = galactusWindGust(worldpos + cameraPosition);
+				vec3 windLean = vec3(galactusWindDirection.x, 0.0, galactusWindDirection.y) * max(windGust - 0.6, 0.0) * 0.08;
+			#else
+				float windGust = 1.0;
+				vec3 windLean = vec3(0.0);
+			#endif
+
 			// apply displacement for waving plant blocks
-			worldpos += calcMovePlants(worldpos + cameraPosition) * max(lmtexcoord.w,0.5);
+			worldpos += (calcMovePlants(worldpos + cameraPosition) * windGust + windLean) * max(lmtexcoord.w,0.5);
 
 			// apply displacement for waving leaf blocks specifically, overwriting the other waving mode. these wave off of the air. they wave uniformly
-			if(mc_Entity.x == BLOCK_AIR_WAVING) worldpos = UnalteredWorldpos + calcMoveLeaves(worldpos + cameraPosition, 0.0040, 0.0064, 0.0043, 0.0035, 0.0037, 0.0041, vec3(1.0,0.2,1.0), vec3(0.5,0.1,0.5))*lmtexcoord.w;
+			if(mc_Entity.x == BLOCK_AIR_WAVING) worldpos = UnalteredWorldpos + (calcMoveLeaves(worldpos + cameraPosition, 0.0040, 0.0064, 0.0043, 0.0035, 0.0037, 0.0041, vec3(1.0,0.2,1.0), vec3(0.5,0.1,0.5)) * windGust + windLean * 0.3)*lmtexcoord.w;
 		
 			position = mat3(gbufferModelView) * worldpos + gbufferModelView[3].xyz;
 		}

@@ -123,6 +123,7 @@ uniform int frameCounter;
 uniform float frameTimeCounter;
 
 uniform float rainStrength;
+uniform float wetness;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 
@@ -976,6 +977,13 @@ void main() {
 			Background = Background * Clouds.a + Clouds.rgb;
 		#endif
 
+		#if defined OVERWORLD_SHADER && defined GALACTUS_RAINBOW && (RESOURCEPACK_SKY == 1 || RESOURCEPACK_SKY == 0 || RESOURCEPACK_SKY == 3)
+			// GALACTUS: a rainbow opposite the sun, for a while after the rain stops.
+			// it is drawn in front of the clouds, like the rain that makes it.
+			float rainbowAmount = clamp(wetness - rainStrength, 0.0, 1.0) * clamp(unsigned_WsunVec.y * 8.0, 0.0, 1.0);
+			if(rainbowAmount > 0.001) Background += galactusRainbow(feetPlayerPos_normalized, unsigned_WsunVec) * Sky * (rainbowAmount * RAINBOW_STRENGTH);
+		#endif
+
 		gl_FragData[0].rgb = clamp(fp10Dither(Background, triangularize(noise_2)), 0.0, 65000.);
 
 	} else {
@@ -1296,9 +1304,19 @@ void main() {
 
 		gl_FragData[0].rgb = (Indirect_lighting + Direct_lighting) * albedo;
 
-		#ifdef Specular_Reflections	
-			vec2 specularNoises = vec2(noise, R2_dither());
-			DoSpecularReflections(gl_FragData[0].rgb, viewPos, feetPlayerPos_normalized, WsunVec, specularNoises, normal, SpecularTex.r, SpecularTex.g, albedo, DirectLightColor*Shadows*NdotL, lightmap.y, hand);
+		#if defined Specular_Reflections || defined GALACTUS_MATERIAL_REFLECTIONS
+			#ifdef Specular_Reflections
+				bool doReflections = true;
+			#else
+				// GALACTUS: without the labPBR reflection setting, only smooth surfaces reflect (metal, polished, wet, puddles).
+				// rough blocks are left exactly as they were.
+				bool doReflections = SpecularTex.r > 0.0;
+			#endif
+
+			if(doReflections){
+				vec2 specularNoises = vec2(noise, R2_dither());
+				DoSpecularReflections(gl_FragData[0].rgb, viewPos, feetPlayerPos_normalized, WsunVec, specularNoises, normal, SpecularTex.r, SpecularTex.g, albedo, DirectLightColor*Shadows*NdotL, lightmap.y, hand);
+			}
 		#endif
 		
 		Emission(gl_FragData[0].rgb, albedo, SpecularTex.a, exposure);

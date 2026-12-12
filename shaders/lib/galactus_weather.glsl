@@ -142,4 +142,34 @@ vec3 galactusShootingStars(vec3 viewDir, float time){
 	return color * 40.0;
 }
 
+//////////////////////////////////////////////////////////////////////
+// ----- RAINBOW -----
+// a rainbow is a ring around the point opposite the sun.
+// returns how much rainbow light to add, relative to the sky's brightness.
+//////////////////////////////////////////////////////////////////////
+
+// colors of the spectrum. 0.0 = violet, 1.0 = red.
+vec3 galactusSpectrum(float t){
+	float hue = (1.0 - clamp(t, 0.0, 1.0)) * 0.78;
+	vec3 rgb = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+	return mix(rgb, vec3(0.55), 0.2);
+}
+
+vec3 galactusRainbow(vec3 viewDir, vec3 sunDir){
+	float angle = degrees(acos(clamp(dot(viewDir, -sunDir), -1.0, 1.0)));
+
+	// primary bow: violet on the inside (40.6 degrees), red on the outside (42.4 degrees).
+	float p = (angle - 40.3) / 2.4;
+	vec3 primary = galactusSpectrum(p) * smoothstep(0.0, 0.2, p) * (1.0 - smoothstep(0.8, 1.0, p));
+
+	// secondary bow: fainter and wider, with the colors the other way around.
+	float s = (angle - 50.0) / 3.6;
+	vec3 secondary = galactusSpectrum(1.0 - s) * smoothstep(0.0, 0.2, s) * (1.0 - smoothstep(0.8, 1.0, s)) * 0.3;
+
+	// the sky inside the primary bow is a little brighter.
+	float inside = (1.0 - smoothstep(25.0, 40.5, angle)) * smoothstep(0.0, 15.0, angle) * 0.08;
+
+	return primary * 0.9 + secondary + inside;
+}
+
 #endif

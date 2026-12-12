@@ -240,7 +240,7 @@ void DoSpecularReflections(
 
 	// --------------- BACKGROUND REFLECTIONS
 	// apply background reflections to the final color. make sure it does not exist based on the lightmap
-	#ifdef Sky_reflection
+	#if defined Sky_reflection || defined GALACTUS_MATERIAL_REFLECTIONS
 
 		#ifdef OVERWORLD_SHADER
 			if(hasReflections) Background_Reflection = (skyCloudsFromTex(L, colortex4).rgb / 30.0) * Metals ;
@@ -254,7 +254,7 @@ void DoSpecularReflections(
 
 	// --------------- SCREENSPACE REFLECTIONS
 	// apply screenspace reflections to the final color and mask out background reflections.
-	#ifdef Screen_Space_Reflections
+	#if defined Screen_Space_Reflections || defined GALACTUS_MATERIAL_REFLECTIONS
 		if(hasReflections){
 			#ifdef Dynamic_SSR_quality
 				float SSR_Quality = lerp(reflection_quality, 6.0, RayContribution); // Scale quality with ray contribution
