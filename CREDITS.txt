@@ -1,3 +1,13 @@
+Galactus Shader is an edit of Bliss Shader, which is itself an edit of Chocapic13's shaders.
+
+
+
+Credit to the creator of Bliss Shader, the shader that Galactus is an edit of:
+
+	Xonk / https://github.com/X0nk/Bliss-Shader
+
+
+
 Credit to the creator of the entire shader that Bliss is an edit of:
 
 	Chocapic13 / https://www.curseforge.com/minecraft/customization/chocapic13-shaders

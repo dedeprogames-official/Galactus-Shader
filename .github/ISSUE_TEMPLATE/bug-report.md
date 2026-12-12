@@ -23,7 +23,7 @@ Describe the issue in as much detail as possible.
 [//]: # ( IF YOU CANNOT PROVIDE THE INFORMATION ABOVE - please list this information below instead )
 - What minecraft version you are playing (e.g 1.20.4 / 1.16.5 / 1.12)
 - What shader loading mod you are using (e.g Iris / oculus / optifine)
-- What version of the shader you are using (e.g Bliss v2.1.1 / Bliss-unstable / Bliss-stable)
+- What version of the shader you are using (e.g Galactus v1.0 / Galactus-stable)
 - What GPU vendor you are using (e.g Apple / AMD / Nvidia / Intel)
 - What operating system you are using (e.g Windows/ Linux / macOS)
 - If you are using a special client for minecraft (e.g lunar / badlion / feather)

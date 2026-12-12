@@ -53,8 +53,9 @@ uniform mat4 gbufferPreviousModelView;
 
 #include "/lib/util.glsl"
 #include "/lib/projections.glsl"
+#include "/lib/galactus_camera.glsl"
 
-vec3 doMotionBlur(vec2 texcoord, float depth, float noise){
+vec3 doMotionBlur(vec2 texcoord, vec2 sampleCoord, float depth, float noise){
   
   float samples = 4.0;
   vec3 color = vec3(0.0);
@@ -72,7 +73,7 @@ vec3 doMotionBlur(vec2 texcoord, float depth, float noise){
   
   // thank you Capt Tatsu for letting me use these
   velocity = (velocity / (1.0 + length(velocity))) * 0.05 * blurMult * MOTION_BLUR_STRENGTH;
-  texcoord = texcoord - velocity*(samples*0.5 + noise);
+  texcoord = sampleCoord - velocity*(samples*0.5 + noise);
   vec2 screenEdges = 2.0/vec2(viewWidth, viewHeight);
 
 	for (int i = 0; i < int(samples); i++) {
@@ -92,10 +93,22 @@ void main() {
   float depth = texture2D(depthtex0,texcoord*RENDER_SCALE).r;
   float noise = interleaved_gradientNoise();
 
+  vec2 sampleCoord = texcoord;
+
+  #ifdef GALACTUS_HEAT_DISTORTION
+    // GALACTUS: hot air makes the image shimmer.
+    sampleCoord = clamp(sampleCoord + galactusHeatDistortion(texcoord, depth), 0.0, 1.0);
+  #endif
+
   #ifdef MOTION_BLUR
-    vec3 COLOR = doMotionBlur(texcoord, depth, noise);
+    vec3 COLOR = doMotionBlur(texcoord, sampleCoord, depth, noise);
   #else
-    vec3 COLOR = texture2D(colortex7,texcoord).rgb;
+    vec3 COLOR = texture2D(colortex7,sampleCoord).rgb;
+  #endif
+
+  #ifdef GALACTUS_LENS_FLARE
+    // GALACTUS: lens flare when looking near the sun.
+    COLOR += galactusLensFlare(texcoord);
   #endif
 
   #if defined LOW_HEALTH_EFFECT || defined DAMAGE_TAKEN_EFFECT || defined WATER_ON_CAMERA_EFFECT  

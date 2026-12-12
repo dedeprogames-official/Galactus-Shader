@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Look through existing bugs to see if your problem has already been realized.
-    url: https://github.com/X0nk/Bliss-Shader/issues?q=label%3Abug
-    about: before you report a bug, it would be really good if you checked if someone hasn't already reported it/solved it.
-  - name: Bliss Community Discord Server
-    url: https://discord.gg/8nVt56H9zH
-    about: Come chat with me (Xonk) and everyone else in the community!!
+  - name: Look through existing bugs to see if your problem has already been reported.
+    url: https://github.com/dedeprogames-official/Galactus-Shader/issues?q=label%3Abug
+    about: before you report a bug, please check if someone hasn't already reported it/solved it.

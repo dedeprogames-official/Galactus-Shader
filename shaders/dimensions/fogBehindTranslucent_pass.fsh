@@ -389,6 +389,23 @@ void main() {
 			}
 		#endif
 		
+		#ifdef GALACTUS_WATER_DEPTH_COLOR
+			if(iswater){
+				// GALACTUS: shallow water is clear and turquoise, deep water fades to dark blue.
+				float depthBlend = smoothstep(1.0, 10.0, estimatedDepth);
+
+				#ifdef BIOME_TINT_WATER
+					vec3 shallowScatter = scatterCoef;
+				#else
+					vec3 shallowScatter = dirtAmount * vec3(0.3, 0.95, 0.85) / 3.14;
+				#endif
+				vec3 deepScatter = dirtAmount * vec3(0.05, 0.25, 0.6) / 3.14;
+
+				scatterCoef = mix(shallowScatter, deepScatter, depthBlend);
+				totEpsilon *= mix(0.55, 1.5, depthBlend);
+			}
+		#endif
+
 		vec4 underwaterVlFog = vec4(0,0,0,1);
 		if(iswater) underwaterVlFog = waterVolumetrics_test(viewPos0, viewPos1, estimatedDepth, estimatedSunDepth, Vdiff, noise_1, totEpsilon, scatterCoef, indirectLightColor_dynamic, directLightColor* (1.0-caveDetection), dot(normalize(viewPos1), normalize(sunVec*lightCol.a)) );		
 		

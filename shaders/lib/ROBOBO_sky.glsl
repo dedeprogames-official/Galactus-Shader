@@ -1,3 +1,6 @@
+// GALACTUS: eclipses dim the sun (see GALACTUS_SUN_VISIBILITY in settings.glsl).
+#include "/lib/galactus_sky.glsl"
+
 // uniform float LowCoverage;
 
 // uniform float isDeserts;

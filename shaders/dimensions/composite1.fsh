@@ -123,6 +123,7 @@ uniform int frameCounter;
 uniform float frameTimeCounter;
 
 uniform float rainStrength;
+uniform float wetness;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 
@@ -167,6 +168,8 @@ vec3 toScreenSpace(vec3 p) {
 #include "/lib/Shadow_Params.glsl"
 #include "/lib/Shadows.glsl"
 #include "/lib/stars.glsl"
+#include "/lib/galactus_weather.glsl"
+#include "/lib/galactus_sky.glsl"
 
 #ifdef OVERWORLD_SHADER
 	
@@ -942,9 +945,32 @@ void main() {
 
 				Background += stars(orbitstar) * 10.0 * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0);
 
+				#ifdef GALACTUS_SHOOTING_STARS
+					// GALACTUS: a shooting star now and then, on clear nights.
+					Background += galactusShootingStars(feetPlayerPos_normalized, frameTimeCounter) * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0) * (1.0 - rainStrength);
+				#endif
+
+				#ifdef GALACTUS_AURORA
+					// GALACTUS: curtains of light in the night sky. they sit high above the clouds.
+					Background += galactusAurora(feetPlayerPos_normalized, frameTimeCounter, noise, noisetex) * (galactusAuroraAmount() * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0) * (1.0 - rainStrength) * AURORA_BRIGHTNESS);
+				#endif
+
 				#if !defined ambientLight_only && (RESOURCEPACK_SKY == 1 || RESOURCEPACK_SKY == 0)
-					Background += drawSun(dot(lightCol.a * WsunVec, feetPlayerPos_normalized),0, DirectLightColor,vec3(0.0));
-					Background += drawMoon(feetPlayerPos_normalized,  lightCol.a * WsunVec, DirectLightColor*20, Background); 
+					vec3 sunDisc = drawSun(dot(lightCol.a * WsunVec, feetPlayerPos_normalized),0, DirectLightColor,vec3(0.0));
+
+					#ifdef GALACTUS_ECLIPSES
+						// GALACTUS: on eclipse days the moon covers the sun around noon.
+						sunDisc = galactusEclipseSun(sunDisc, feetPlayerPos_normalized, unsigned_WsunVec, DirectLightColor);
+					#endif
+
+					Background += sunDisc;
+
+					#ifdef GALACTUS_REALISTIC_MOON
+						// GALACTUS: a moon with seas and craters, lit according to its phase.
+						Background += galactusDrawMoon(feetPlayerPos_normalized, -(lightCol.a * WsunVec), DirectLightColor*20, Background, noisetex);
+					#else
+						Background += drawMoon(feetPlayerPos_normalized,  lightCol.a * WsunVec, DirectLightColor*20, Background); 
+					#endif
 				#endif
 
 				Background *= atmosphereGround;
@@ -968,6 +994,13 @@ void main() {
 		#if defined OVERWORLD_SHADER && defined VOLUMETRIC_CLOUDS && !defined CLOUDS_INTERSECT_TERRAIN
 			vec4 Clouds = texture2D_bicubic_offset(colortex0, texcoord*CLOUDS_QUALITY, noise, RENDER_SCALE.x);
 			Background = Background * Clouds.a + Clouds.rgb;
+		#endif
+
+		#if defined OVERWORLD_SHADER && defined GALACTUS_RAINBOW && (RESOURCEPACK_SKY == 1 || RESOURCEPACK_SKY == 0 || RESOURCEPACK_SKY == 3)
+			// GALACTUS: a rainbow opposite the sun, for a while after the rain stops.
+			// it is drawn in front of the clouds, like the rain that makes it.
+			float rainbowAmount = clamp(wetness - rainStrength, 0.0, 1.0) * clamp(unsigned_WsunVec.y * 8.0, 0.0, 1.0);
+			if(rainbowAmount > 0.001) Background += galactusRainbow(feetPlayerPos_normalized, unsigned_WsunVec) * Sky * (rainbowAmount * RAINBOW_STRENGTH);
 		#endif
 
 		gl_FragData[0].rgb = clamp(fp10Dither(Background, triangularize(noise_2)), 0.0, 65000.);
@@ -1290,9 +1323,19 @@ void main() {
 
 		gl_FragData[0].rgb = (Indirect_lighting + Direct_lighting) * albedo;
 
-		#ifdef Specular_Reflections	
-			vec2 specularNoises = vec2(noise, R2_dither());
-			DoSpecularReflections(gl_FragData[0].rgb, viewPos, feetPlayerPos_normalized, WsunVec, specularNoises, normal, SpecularTex.r, SpecularTex.g, albedo, DirectLightColor*Shadows*NdotL, lightmap.y, hand);
+		#if defined Specular_Reflections || defined GALACTUS_MATERIAL_REFLECTIONS
+			#ifdef Specular_Reflections
+				bool doReflections = true;
+			#else
+				// GALACTUS: without the labPBR reflection setting, only smooth surfaces reflect (metal, polished, wet, puddles).
+				// rough blocks are left exactly as they were.
+				bool doReflections = SpecularTex.r > 0.0;
+			#endif
+
+			if(doReflections){
+				vec2 specularNoises = vec2(noise, R2_dither());
+				DoSpecularReflections(gl_FragData[0].rgb, viewPos, feetPlayerPos_normalized, WsunVec, specularNoises, normal, SpecularTex.r, SpecularTex.g, albedo, DirectLightColor*Shadows*NdotL, lightmap.y, hand);
+			}
 		#endif
 		
 		Emission(gl_FragData[0].rgb, albedo, SpecularTex.a, exposure);

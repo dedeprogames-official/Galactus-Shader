@@ -138,7 +138,9 @@ float invLinZ (float lindepth){
 	#define TEST
 	#define TIMEOFDAYFOG
 	#include "/lib/lightning_stuff.glsl"
-	
+
+	// GALACTUS: this pass makes the sky LUT used for ambient light. keep storm/lightning cloud effects out of it.
+	#define GALACTUS_SKY_LUT_PASS
 	#include "/lib/volumetricClouds.glsl"
 	#include "/lib/overworld_fog.glsl"
 	

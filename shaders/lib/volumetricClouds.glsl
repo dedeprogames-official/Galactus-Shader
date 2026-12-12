@@ -15,6 +15,19 @@
 uniform int worldTime;
 #define WEATHERCLOUDS
 #include "/lib/climate_settings.glsl"
+#include "/lib/galactus_weather.glsl"
+#include "/lib/galactus_sky.glsl"
+
+// GALACTUS: storm darkening and lightning only change how the clouds look.
+// they are left out of the sky LUT, so the world's ambient light is not affected.
+#ifndef GALACTUS_SKY_LUT_PASS
+	#ifdef GALACTUS_STORM_CLOUDS
+		#define GALACTUS_STORM_DARKENING
+	#endif
+	#ifdef GALACTUS_CLOUD_LIGHTNING
+		#define GALACTUS_LIGHTNING_IN_CLOUDS
+	#endif
+#endif
 
 #if defined Daily_Weather
 	flat varying vec4 dailyWeatherParams0;
@@ -24,7 +37,12 @@ uniform int worldTime;
 	vec4 dailyWeatherParams1 = vec4(CloudLayer0_density, CloudLayer1_density, CloudLayer2_density, 0.0);
 #endif
 
-float LAYER0_width = 100.0; 
+#if defined GALACTUS_STORM_CLOUDS && STORM_CLOUD_TOWERS > 0
+	// GALACTUS: thunderstorm clouds grow taller.
+	float LAYER0_width = 100.0 + float(STORM_CLOUD_TOWERS) * galactusThunder;
+#else
+	float LAYER0_width = 100.0;
+#endif
 float LAYER0_minHEIGHT = CloudLayer0_height; 
 float LAYER0_maxHEIGHT = LAYER0_width + LAYER0_minHEIGHT;
 
@@ -49,6 +67,19 @@ float LAYER2_DENSITY = mix(dailyWeatherParams1.z,0.05,rainStrength);
 uniform int worldDay;
 
 float cloud_movement = (worldTime  + mod(worldDay,100)*24000.0) / 24.0 * Cloud_Speed;
+
+#ifdef GALACTUS_STORM_DARKENING
+// GALACTUS: how dark the storm clouds are (0.0 - 1.0).
+// normal rain makes gray clouds, with some darker patches. thunderstorms make most clouds very dark.
+float galactusStormDarkness(vec2 worldXZ){
+	float patches = smoothstep(0.3, 0.75, texture2D(noisetex, (worldXZ + cloud_movement) / 40000.0).b);
+
+	float rainDarkness = rainStrength * mix(0.3, 0.8, patches);
+	float thunderDarkness = galactusThunder * mix(0.85, 1.0, patches);
+
+	return clamp(max(rainDarkness, thunderDarkness) * STORM_CLOUD_DARKNESS, 0.0, 1.0);
+}
+#endif
 
 //3D noise from 2d texture
 float densityAtPos(in vec3 pos){
@@ -94,6 +125,12 @@ float cloudCov(int layer, in vec3 pos, vec3 samplePos, float minHeight, float ma
 	LAYER1_minHEIGHT_FOG = LAYER1_minHEIGHT;
 	LAYER1_maxHEIGHT_FOG = LAYER1_maxHEIGHT;
 
+	float towerPenalty = 0.0;
+	#if defined GALACTUS_STORM_CLOUDS && STORM_CLOUD_TOWERS > 0
+		// GALACTUS: only the densest parts of storm clouds reach the extra height, so they look like towers.
+		towerPenalty = max(pos.y - (LAYER0_minHEIGHT_FOG + 100.0), 0.0) / max(LAYER0_width - 100.0, 1.0) * 0.55;
+	#endif
+
 
 	vec2 SampleCoords0 = vec2(0.0); vec2 SampleCoords1 = vec2(0.0);
 
@@ -111,7 +148,7 @@ float cloudCov(int layer, in vec3 pos, vec3 samplePos, float minHeight, float ma
 	}
 
 	if(layer == -1){
-		float otherlayer = max(pos.y - (LAYER0_minHEIGHT_FOG+99.5), 0.0) > 0 ? 0.0 : 1.0;
+		float otherlayer = max(pos.y - (LAYER0_maxHEIGHT_FOG-0.5), 0.0) > 0 ? 0.0 : 1.0;
 		if(otherlayer > 0.0){
 			SampleCoords0 = (samplePos.xz + cloud_movement) / 5000 ;
 			SampleCoords1 = (samplePos.xz - cloud_movement) / 500 ;
@@ -128,7 +165,7 @@ float cloudCov(int layer, in vec3 pos, vec3 samplePos, float minHeight, float ma
 	if(layer == 0){
 		coverage = abs(CloudLarge*2.0 - 1.2)*0.5 - (1.0-CloudSmall);
 
-		float layer0 = min(min(coverage + LAYER0_COVERAGE, clamp(LAYER0_maxHEIGHT_FOG - pos.y,0,1)), 1.0 - clamp(LAYER0_minHEIGHT_FOG - pos.y,0,1));
+		float layer0 = min(min(coverage + LAYER0_COVERAGE - towerPenalty, clamp(LAYER0_maxHEIGHT_FOG - pos.y,0,1)), 1.0 - clamp(LAYER0_minHEIGHT_FOG - pos.y,0,1));
 
 		Topshape = max(pos.y - (LAYER0_maxHEIGHT_FOG - 75),0.0) / 200.0;
 		Topshape += max(pos.y - (LAYER0_maxHEIGHT_FOG - 10),0.0) / 15.0;
@@ -155,7 +192,7 @@ float cloudCov(int layer, in vec3 pos, vec3 samplePos, float minHeight, float ma
 	
 		#ifdef CloudLayer0 
 			float layer0_coverage =  abs(CloudLarge*2.0 - 1.2)*0.5 - (1.0-CloudSmall);
-			float layer0 = min(min(layer0_coverage + LAYER0_COVERAGE, clamp(LAYER0_maxHEIGHT_FOG - pos.y,0,1)), 1.0 - clamp(LAYER0_minHEIGHT_FOG - pos.y,0,1));
+			float layer0 = min(min(layer0_coverage + LAYER0_COVERAGE - towerPenalty, clamp(LAYER0_maxHEIGHT_FOG - pos.y,0,1)), 1.0 - clamp(LAYER0_minHEIGHT_FOG - pos.y,0,1));
 
 			Topshape = max(pos.y - (LAYER0_maxHEIGHT_FOG - 75),0.0) / 200.0;
 			Topshape += max(pos.y - (LAYER0_maxHEIGHT_FOG - 10),0.0) / 15.0;
@@ -185,7 +222,7 @@ float cloudVol(int layer, in vec3 pos, in vec3 samplePos, in float cov, in int L
 	// float curvature = 1-exp(-25*pow(clamp(1.0 - length(pos - cameraPosition)/(32*80),0.0,1.0),2));
 	// curvature = clamp(1.0 - length(pos - cameraPosition)/(32*128),0.0,1.0);
 
-	float otherlayer = max(pos.y - (CloudLayer0_height+99.5), 0.0) > 0 ? 0.0 : 1.0;
+	float otherlayer = max(pos.y - (LAYER0_maxHEIGHT-0.5), 0.0) > 0 ? 0.0 : 1.0;
 	float upperPlane = otherlayer;
 
 	float noise = 0.0 ;
@@ -254,6 +291,43 @@ vec3 DoCloudLighting(
 	// #endif
 	return directLight + indirectLight;
 }
+
+#ifdef GALACTUS_LIGHTNING_IN_CLOUDS
+// GALACTUS: light from lightning flashes inside the clouds. it only lights the clouds themselves.
+vec3 galactusCloudLightning(vec3 worldPos, float cloudBase){
+	vec3 glow = vec3(0.0);
+	const vec3 flashColor = vec3(0.3, 0.6, 1.0);
+
+	// real lightning bolts light up the clouds above them.
+	if(lightningBoltPosition.w > 0.0){
+		float boltDistance = length(worldPos.xz - (lightningBoltPosition.xz + cameraPosition.xz));
+		glow += flashColor * exp(-boltDistance / 150.0) * 30.0;
+	}
+
+	// during thunderstorms, flashes flicker inside the clouds now and then.
+	if(galactusThunder > 0.01){
+		float slotLength = 4.0 / CLOUD_LIGHTNING_FREQUENCY; // seconds
+
+		for(int i = 0; i < 2; i++){
+			float t = frameTimeCounter / slotLength + float(i) * 0.5;
+			float slot = floor(t);
+			float age = fract(t) * slotLength; // seconds since this slot started
+
+			vec4 rnd = galactus_hash42(vec2(slot, float(i) * 13.0 + 5.0));
+			if(rnd.x > galactusThunder * 0.7) continue;
+
+			// a flash flickers a few times in a short moment.
+			float flicker = exp(-age * 10.0) + 0.7 * exp(-abs(age - 0.18) * 25.0) + 0.4 * exp(-abs(age - 0.4) * 25.0);
+			if(flicker < 0.005) continue;
+
+			vec3 flashPos = vec3(cameraPosition.x + (rnd.y - 0.5) * 1400.0, cloudBase + 20.0 + 40.0 * rnd.w, cameraPosition.z + (rnd.z - 0.5) * 1400.0);
+			glow += flashColor * flicker * exp(-length(worldPos - flashPos) / 110.0) * 25.0;
+		}
+	}
+
+	return glow * CLOUD_LIGHTNING_BRIGHTNESS;
+}
+#endif
 
 vec4 renderLayer(
 	int layer,
@@ -340,6 +414,10 @@ if(layer == 2){
 		float skylightOcclusion = 1.0;
 	#endif
 
+	#ifdef GALACTUS_STORM_DARKENING
+		float stormDarkness = galactusStormDarkness(rayProgress.xz);
+	#endif
+
 	float expFactor = 11.0;
 	for(int i = 0; i < QUALITY; i++) {
 
@@ -379,8 +457,21 @@ if(layer == 2){
 					directLight += HighAlt_shadow;
 				#endif
 
+				#ifdef GALACTUS_STORM_DARKENING
+					// storm clouds block more of the sunlight passing through them.
+					directLight *= 1.0 + stormDarkness * 3.0;
+				#endif
+
 				float skyScatter = clamp(((maxHeight - rayProgress.y) / 100.0),0.0,1.0); // linear gradient from bottom to top of cloud layer
 				vec3 lighting = DoCloudLighting(CumulusWithDensity, skyLightCol * skylightOcclusion, skyScatter, directLight, sunScatter, sunMultiScatter, distantfog);
+
+				#ifdef GALACTUS_STORM_DARKENING
+					// and they are darkest at their base.
+					lighting *= 1.0 - stormDarkness * mix(0.55, 0.92, skyScatter);
+				#endif
+				#ifdef GALACTUS_LIGHTNING_IN_CLOUDS
+					lighting += galactusCloudLightning(rayProgress, minHeight);
+				#endif
 
 				COLOR += max(lighting - lighting*exp(-mult*muE),0.0) * TOTAL_EXTINCTION;
 				TOTAL_EXTINCTION *= max(exp(-mult*muE),0.0);
@@ -593,6 +684,26 @@ vec4 renderClouds(
 	/// blend the altostratus clouds last, so it is IN FRONT of all the cumulus clouds when the player position is above them.
 	#ifdef CloudLayer2
 		if(!below_Layer2) color = color * layer2.a + layer2.rgb;
+	#endif
+
+	#ifdef GALACTUS_CIRRUS
+		// GALACTUS: thin cirrus clouds. they are higher than every other layer, so they go behind them.
+		vec3 cirrusDir = normalize(viewPos.xyz);
+		if(cirrusDir.y > 0.0 && cameraPosition.y < CIRRUS_HEIGHT){
+			vec3 cirrusPos = cameraPosition + cirrusDir * ((CIRRUS_HEIGHT - cameraPosition.y) / cirrusDir.y);
+			float cirrus = galactusCirrusDensity(cirrusPos.xz, cloud_movement, noisetex);
+
+			if(cirrus > 0.001){
+				// looking at them low in the sky, there is more cloud in the way.
+				float opticalDepth = cirrus * 0.35 / sqrt(max(cirrusDir.y, 0.02));
+				float cirrusAlpha = exp(-opticalDepth);
+
+				vec3 cirrusLight = DoCloudLighting(cirrus * 0.3, SkyColor, 0.6, 0.0, directScattering, directMultiScattering, distantfog);
+
+				color += cirrusLight * (1.0 - cirrusAlpha) * total_extinction;
+				total_extinction *= cirrusAlpha;
+			}
+		}
 	#endif
 
 	#ifndef SKY_GROUND
