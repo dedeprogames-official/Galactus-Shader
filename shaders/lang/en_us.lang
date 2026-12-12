@@ -737,3 +737,32 @@ option.TOGGLE_VL_FOG = Toggle Volumetric Fog
 option.TOGGLE_VL_FOG.comment = one big button to just turn all the fog off.
 
 option.TRANSLUCENT_COLORED_SHADOWS.comment = §bWhat is this?§r This effect allows translucent things like stained glass to color the sunlight as it passes through it. §aPERFORMANCE COST:§r medium
+
+######## GALACTUS
+screen.Galactus = §dGalactus§r
+screen.Galactus.comment = Galactus effects: storm clouds, lightning in the clouds, rain ripples, puddles that dry slowly and shooting stars.
+	option.GALACTUS_STORM_CLOUDS = Storm Clouds
+	option.GALACTUS_STORM_CLOUDS.comment = Clouds get darker the stronger the storm. Normal rain makes gray clouds with some darker ones, thunderstorms make most clouds very dark.
+	option.STORM_CLOUD_DARKNESS = Storm Cloud Darkness
+	option.STORM_CLOUD_DARKNESS.comment = How dark storm clouds get.
+	option.STORM_CLOUD_TOWERS = Storm Cloud Height
+	option.STORM_CLOUD_TOWERS.comment = Extra height, in blocks, that clouds grow to during thunderstorms. 0 turns it off.
+	option.GALACTUS_CLOUD_LIGHTNING = Lightning in the Clouds
+	option.GALACTUS_CLOUD_LIGHTNING.comment = During thunderstorms, lightning flashes light up the inside of the clouds. It only lights the clouds, not the world.
+	option.CLOUD_LIGHTNING_BRIGHTNESS = Cloud Lightning Brightness
+	option.CLOUD_LIGHTNING_FREQUENCY = Cloud Lightning Frequency
+	option.GALACTUS_RAIN_RIPPLES = Rain Ripples
+	option.GALACTUS_RAIN_RIPPLES.comment = Rain drops make ripples on water and on puddles that are open to the sky.
+	option.RAIN_RIPPLE_STRENGTH = Rain Ripple Strength
+	option.GALACTUS_PERSISTENT_PUDDLES = Puddles that Dry Slowly
+	option.GALACTUS_PERSISTENT_PUDDLES.comment = Puddles fill up while it rains and slowly dry out after it stops. Surfaces hit by the rain stay wet for a while.
+	option.drynessHalflife = Puddle Drying Time
+	option.drynessHalflife.comment = About how long puddles and wet surfaces take to dry after the rain stops.
+		value.drynessHalflife.200.0 = 30 seconds
+		value.drynessHalflife.600.0 = 1.5 minutes
+		value.drynessHalflife.1200.0 = 3 minutes
+		value.drynessHalflife.2400.0 = 6 minutes
+		value.drynessHalflife.4800.0 = 12 minutes
+	option.GALACTUS_SHOOTING_STARS = Shooting Stars
+	option.GALACTUS_SHOOTING_STARS.comment = A shooting star flies across the sky now and then, on clear nights.
+	option.SHOOTING_STARS_PER_MINUTE = Shooting Stars per Minute

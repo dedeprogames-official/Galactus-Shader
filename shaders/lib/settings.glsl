@@ -767,6 +767,35 @@ const vec3 aerochrome_color = mix(vec3(1.0, 0.0, 0.0), vec3(0.715, 0.303, 0.631)
 #endif
 
 
+///////////////////////////////////
+// ----- GALACTUS SETTINGS ----- //
+///////////////////////////////////
+
+// storm clouds: rain makes gray clouds with some darker patches, thunderstorms make most clouds very dark.
+#define GALACTUS_STORM_CLOUDS
+#define STORM_CLOUD_DARKNESS 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5]
+// extra height, in blocks, that storm clouds grow to during thunderstorms. 0 turns it off.
+#define STORM_CLOUD_TOWERS 120 // [0 40 80 120 160 200]
+
+// lightning flashes that light up the inside of the clouds during thunderstorms.
+#define GALACTUS_CLOUD_LIGHTNING
+#define CLOUD_LIGHTNING_BRIGHTNESS 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
+#define CLOUD_LIGHTNING_FREQUENCY 1.0 // [0.5 1.0 1.5 2.0 3.0]
+
+// ripples from rain drops on water and on puddles.
+#define GALACTUS_RAIN_RIPPLES
+#define RAIN_RIPPLE_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
+
+// puddles fill up while it rains and slowly dry out after it stops. surfaces hit by rain stay wet for a while.
+#define GALACTUS_PERSISTENT_PUDDLES
+// how fast surfaces get wet, and how fast they dry. half-life, in ticks.
+const float wetnessHalflife = 300.0;
+const float drynessHalflife = 1200.0; // [200.0 600.0 1200.0 2400.0 4800.0]
+
+// a shooting star now and then, on clear nights.
+#define GALACTUS_SHOOTING_STARS
+#define SHOOTING_STARS_PER_MINUTE 4 // [1 2 4 6 10 20]
+
 ////////////////////////////////
 // ----- DEBUG SETTINGS ----- //
 ////////////////////////////////

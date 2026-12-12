@@ -167,6 +167,7 @@ vec3 toScreenSpace(vec3 p) {
 #include "/lib/Shadow_Params.glsl"
 #include "/lib/Shadows.glsl"
 #include "/lib/stars.glsl"
+#include "/lib/galactus_weather.glsl"
 
 #ifdef OVERWORLD_SHADER
 	
@@ -941,6 +942,11 @@ void main() {
 				orbitstar.xy *= rotationMatrix;
 
 				Background += stars(orbitstar) * 10.0 * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0);
+
+				#ifdef GALACTUS_SHOOTING_STARS
+					// GALACTUS: a shooting star now and then, on clear nights.
+					Background += galactusShootingStars(feetPlayerPos_normalized, frameTimeCounter) * clamp(-unsigned_WsunVec.y*2.0,0.0,1.0) * (1.0 - rainStrength);
+				#endif
 
 				#if !defined ambientLight_only && (RESOURCEPACK_SKY == 1 || RESOURCEPACK_SKY == 0)
 					Background += drawSun(dot(lightCol.a * WsunVec, feetPlayerPos_normalized),0, DirectLightColor,vec3(0.0));

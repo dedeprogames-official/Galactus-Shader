@@ -95,6 +95,8 @@ flat varying int SIGN;
 flat varying float HELD_ITEM_BRIGHTNESS;
 uniform float noPuddleAreas;
 
+#include "/lib/galactus_weather.glsl"
+
 
 // float interleaved_gradientNoise(){
 // 	return fract(52.9829189*fract(0.06711056*gl_FragCoord.x + 0.00583715*gl_FragCoord.y)+frameTimeCounter*51.9521);
@@ -335,11 +337,30 @@ void main() {
 	float Puddle_shape = 0.0;
 	
 	#if defined Puddles && defined WORLD && !defined ENTITIES && !defined HAND
-		rainfall = rainStrength * noPuddleAreas * lightmap;
+		#ifdef GALACTUS_PERSISTENT_PUDDLES
+			// GALACTUS: "wetness" follows the rain slowly. puddles fill up while it rains,
+			// and surfaces and puddles slowly dry out after the rain stops (see "Puddle Drying Time").
+			float surfaceWetness = max(rainStrength, wetness);
+			float puddleWetness = wetness;
+		#else
+			float surfaceWetness = rainStrength;
+			float puddleWetness = rainStrength;
+		#endif
 
-		Puddle_shape = clamp(lightmap - exp(-15.0 * pow(texture2D(noisetex, worldpos.xz * (0.020 * Puddle_Size)	).b,5.0)),0.0,1.0);
+		rainfall = surfaceWetness * noPuddleAreas * lightmap;
+
+		float puddleNoise = texture2D(noisetex, worldpos.xz * (0.020 * Puddle_Size)	).b;
+		Puddle_shape = clamp(lightmap - exp(-15.0 * pow(puddleNoise,5.0)),0.0,1.0);
 		Puddle_shape *= clamp( viewToWorld(normal).y*0.5+0.5,0.0,1.0);
-		Puddle_shape *= rainStrength * noPuddleAreas ;
+
+		#ifdef GALACTUS_PERSISTENT_PUDDLES
+			// puddles grow out of, and dry back into, their deepest spots instead of just fading.
+			float puddleDepth = clamp((puddleNoise - 0.4) / 0.5, 0.0, 1.0);
+			Puddle_shape *= smoothstep(1.0 - puddleWetness, 1.15 - puddleWetness, puddleDepth + 0.1);
+			Puddle_shape *= min(puddleWetness * 3.0, 1.0) * noPuddleAreas;
+		#else
+			Puddle_shape *= rainStrength * noPuddleAreas ;
+		#endif
 
 	#endif
 
@@ -485,6 +506,14 @@ void main() {
 
 		normal = applyBump(tbnMatrix, NormalTex.xyz,  1.0-Puddle_shape);
 	#endif
+
+	#if defined GALACTUS_RAIN_RIPPLES && defined Puddles && defined WORLD && !defined ENTITIES && !defined HAND
+		// GALACTUS: rain drops make ripples on puddles.
+		if(Puddle_shape > 0.01 && rainStrength > 0.0){
+			vec2 ripples = galactusRainRipples(worldpos.xz, frameTimeCounter, rainStrength) * (RAIN_RIPPLE_STRENGTH * 1.5 * Puddle_shape);
+			normal = worldToView(normalize(viewToWorld(normal) - vec3(ripples.x, 0.0, ripples.y)));
+		}
+	#endif
 	
 	//////////////////////////////// 				////////////////////////////////
 	////////////////////////////////	SPECULAR	////////////////////////////////
@@ -551,6 +580,11 @@ void main() {
 			#endif
 
 			if(SpecularTex.g < 229.5/255.0) Albedo.rgb = mix(Albedo.rgb, vec3(0), Puddle_shape*porosity);
+
+			#ifdef GALACTUS_PERSISTENT_PUDDLES
+				// GALACTUS: surfaces the rain fell on look a bit darker until they dry.
+				if(SpecularTex.g < 229.5/255.0) Albedo.rgb *= 1.0 - rainfall * porosity * 0.35;
+			#endif
 		#endif
 
 		// apply noise to lightmaps to reduce banding.

@@ -4,6 +4,16 @@ Shaderpack para Minecraft (Iris / OptiFine) que nasceu como um fork do [Bliss Sh
 
 > O Galactus é baseado no Bliss (de Xonk), que por sua vez é uma edição dos shaders do Chocapic13. Veja os [créditos](#créditos).
 
+## Recursos do Galactus
+
+Todos ficam no menu **Galactus**, nas configurações do shader, e podem ser ligados e desligados:
+
+- **Nuvens de tempestade:** na chuva normal as nuvens ficam cinzas, com algumas mais escuras. Nas tempestades com trovões, a maioria fica bem escura e as nuvens crescem em forma de torre.
+- **Relâmpagos nas nuvens:** nas tempestades, relâmpagos piscam dentro das nuvens. Só iluminam as nuvens, não o mundo.
+- **Gotas de chuva:** a chuva faz ondulações na água e nas poças expostas ao céu.
+- **Poças que secam devagar:** as poças enchem durante a chuva e secam aos poucos depois que ela para. Os lugares atingidos pela chuva continuam molhados por um tempo.
+- **Estrelas cadentes:** de vez em quando uma estrela cadente cruza o céu, nas noites sem chuva.
+
 ## Como baixar
 
 ### Versão mais recente (branch `Stable`)

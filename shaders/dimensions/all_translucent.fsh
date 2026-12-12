@@ -114,6 +114,9 @@ uniform vec3 nsunColor;
 	
 	#define CLOUDSHADOWSONLY
 	#include "/lib/volumetricClouds.glsl"
+
+	uniform float noPuddleAreas;
+	#include "/lib/galactus_weather.glsl"
 #else
 	uniform float nightVision;
 #endif
@@ -559,6 +562,14 @@ if (gl_FragCoord.x * texelSize.x < 1.0  && gl_FragCoord.y * texelSize.y < 1.0 )	
 
 			float bumpmult = 10.0 * WATER_WAVE_STRENGTH;
 			bump = bump * vec3(bumpmult, bumpmult, bumpmult) + vec3(0.0f, 0.0f, 1.0f - bumpmult);
+
+			#if defined GALACTUS_RAIN_RIPPLES && defined OVERWORLD_SHADER
+				// GALACTUS: rain drops make ripples on water that is open to the sky.
+				if(worldSpaceNormal.y > 0.9 && rainStrength > 0.0){
+					float rippleAmount = rainStrength * noPuddleAreas * clamp((lmtexcoord.w - 0.9) * 10.0, 0.0, 1.0);
+					bump.xy -= galactusRainRipples(posxz.xz, frameTimeCounter, rippleAmount) * (RAIN_RIPPLE_STRENGTH * 1.5);
+				}
+			#endif
 
 			NormalTex.xyz = bump;
 
