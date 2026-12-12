@@ -1,4 +1,6 @@
-option.SHADER_VERSION_LABEL = Bliss In-Dev Commit Number
+profile.SHADER_VERSION_LABEL = Galactus V1.0
+profile.OLD_BLISS_TONEMAP = Galactus V1.0 + Processamento de Cor do Bliss v2.0.4
+option.SHADER_VERSION_LABEL = Galactus V1.0
 
 screen.Misc_Settings = Configurações Diversas
      screen.the_orb = O Orb
